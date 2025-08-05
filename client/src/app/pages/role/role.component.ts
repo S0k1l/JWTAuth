@@ -1,0 +1,89 @@
+import { Component, inject } from '@angular/core';
+import { RoleFormComponent } from '../../components/role-form/role-form.component';
+import { RoleService } from '../../services/role.service';
+import { RoleCreateRequest } from '../../interfaces/role-create-request';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { HttpErrorResponse } from '@angular/common/http';
+import { RoleListComponent } from '../../components/role-list/role-list.component';
+import { AsyncPipe } from '@angular/common';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { AuthService } from '../../services/auth.service';
+import { MatButtonModule } from '@angular/material/button';
+
+@Component({
+  selector: 'app-role',
+  standalone: true,
+  imports: [
+    RoleFormComponent, 
+    RoleListComponent, 
+    AsyncPipe, 
+    MatInputModule, 
+    MatFormFieldModule, 
+    MatSelectModule,
+    MatButtonModule,
+  ],
+  templateUrl: './role.component.html',
+  styleUrl: './role.component.css'
+})
+export class RoleComponent {
+  roleService = inject(RoleService);
+  snackBar = inject(MatSnackBar);
+  authService = inject(AuthService);
+  errorMessage = '';
+  roles$ = this.roleService.getRoles();
+  role:RoleCreateRequest = {} as RoleCreateRequest; 
+  users$ = this.authService.getAll()
+  selectedUser:string = ''
+  selectedRole:string = ''
+
+  createRole(role: RoleCreateRequest){
+    this.roleService.createRole(role).subscribe({
+      next: (response:{message:string}) =>{
+        this.roles$ = this.roleService.getRoles();
+        this.snackBar.open('Role Created Successfully','Ok',{
+          duration: 5000,
+        });
+      },
+      error:(error:HttpErrorResponse) => {
+        console.log(error.error);
+        if(error.status === 400){
+          this.errorMessage = error.error;
+        }
+      }
+    });
+  }
+
+  deleteRole(id:string){
+    this.roleService.delete(id).subscribe({
+      next: (response) =>{
+        this.roles$ = this.roleService.getRoles();
+        this.snackBar.open('Role Deleted Successfully','Close',{
+          duration: 5000,
+        });
+      },
+      error:(error:HttpErrorResponse) => {
+        this.snackBar.open(error.message,'Close',{
+          duration: 5000,
+        });
+      }
+    });
+  }
+
+  assignRole(){
+    this.roleService.assignRole(this.selectedUser, this.selectedRole).subscribe({
+      next: (response) =>{
+        this.roles$ = this.roleService.getRoles();
+        this.snackBar.open('Role Assigned Successfully','Close',{
+          duration: 5000,
+        });
+      },
+      error:(error:HttpErrorResponse) => {
+        this.snackBar.open(error.message,'Close',{
+          duration: 5000,
+        });
+      }
+    });
+  }
+}
